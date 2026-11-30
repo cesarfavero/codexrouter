@@ -421,6 +421,7 @@ async function snapshot() {
     integration: {
       installed: installed.installed,
       catalogReady: hasVisibleRouterCatalog(catalog, paths),
+      configPath: paths.mainCodexConfigPath(),
       port: installed.journal?.port ?? DEFAULT_PORT,
       activeModel: installed.activeModel ?? null,
       gatewayDefault: installed.gatewayDefault === true,
@@ -771,16 +772,7 @@ function registerIpc() {
 
   ipcMain.handle('codexrouter:runtime:stop', () => withOperation('Stop router', stopRuntime));
 
-  ipcMain.handle('codexrouter:open-codex', () => withOperation('Open Codex', async () => {
-    const { auth, catalog, integration, paths } = await core();
-    if (!integration.integrationStatus().installed || !routerServer?.listening) {
-      throw new Error('Open Setup and choose Install & start or Start gateway before opening Codex.');
-    }
-    if (!hasVisibleRouterCatalog(catalog, paths)) throw new Error('The Router model is missing from the catalog. Open Setup and choose Refresh gateway.');
-    await launchCodex({ projectDir: String(process.env.CODEXROUTER_PROJECT_DIR || '').trim(), codexBinary: auth.codexBinary });
-    record('info', 'Codex Desktop launch accepted. Fully quit and reopen Codex if it was already running.');
-    return { ok: true };
-  }));
+  ipcMain.handle('codexrouter:open-codex', () => withOperation('Open Codex', openConfiguredCodex));
 
   ipcMain.handle('codexrouter:jev:settings', (_event, settings) => withOperation('Save Jev settings', () => applyJevSettings(settings)));
 
@@ -928,11 +920,21 @@ async function restoreRuntimeIfInstalled() {
   catch (error) { record('error', `Could not restore router runtime: ${error.message}`); }
 }
 
+async function openConfiguredCodex() {
+  const { auth, catalog, integration, paths } = await core();
+  if (!integration.integrationStatus().installed || !routerServer?.listening) {
+    throw new Error('Open Setup and choose Install & start or Start gateway before opening Codex.');
+  }
+  if (!hasVisibleRouterCatalog(catalog, paths)) throw new Error('The Router model is missing from the catalog. Open Setup and choose Refresh gateway.');
+  await launchCodex({ projectDir: String(process.env.CODEXROUTER_PROJECT_DIR || '').trim(), codexBinary: auth.codexBinary });
+  record('info', 'Codex Desktop launch accepted. Fully quit and reopen Codex if it was already running.');
+  return { ok: true };
+}
+
 function wireInternalEvents() {
   ipcMain.on('codexrouter:tray-open-codex', async () => {
     try {
-      const { auth } = await core();
-      launchCodex(auth);
+      await openConfiguredCodex();
     } catch (error) {
       record('error', `Open Codex: ${error.message}`);
     }

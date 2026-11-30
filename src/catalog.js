@@ -69,6 +69,9 @@ export function buildGatewayCatalog(accountCatalogs, activeAccountId) {
   gateway.display_name = GATEWAY_DISPLAY_NAME;
   gateway.description = 'CodexRouter managed gateway. Select this model to use automatic account switching.';
   gateway.visibility = 'list';
+  // App Server sorts by priority before paginating. Copying a native model's
+  // priority can omit the gateway from a picker that uses the first page.
+  gateway.priority = 0;
   gateway.supported_in_api = true;
   // Router may resolve to a different native model, including models that do
   // not support Responses Lite. Keep the gateway on the full Responses path.
