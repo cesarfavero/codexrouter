@@ -35,6 +35,19 @@ test('gateway catalog exposes the gateway and active account native models', () 
   assert.equal(result.models.some(model => model.slug.startsWith('codexrouter/eduardo/')), false);
 });
 
+test('gateway stays on the first priority-sorted page without changing native model ordering', () => {
+  const preferred = { slug: 'preferred', visibility: 'list', priority: 200 };
+  const native = [...Array.from({ length: 101 }, (_, index) => ({
+    slug: `native-${index}`, visibility: 'list', priority: index + 1,
+  })), preferred];
+  const { models } = buildGatewayCatalog([
+    { account: { id: 'account', preferredModel: preferred.slug }, catalog: { models: native } },
+  ], 'account');
+  assert.equal(models.toSorted((left, right) => left.priority - right.priority).slice(0, 100)[0].slug, GATEWAY_SLUG);
+  assert.equal(models.find(model => model.slug === preferred.slug).priority, 200);
+  assert.deepEqual(models.slice(1).map(model => model.priority), native.map(model => model.priority));
+});
+
 test('native model selection respects preference then catalog default', () => {
   const source = {
     models: [
