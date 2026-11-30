@@ -57,3 +57,16 @@ jobs:
           if (-not (Test-Path release/latest.yml)) { throw "Missing Windows update manifest" }
           $manifest = Get-Content release/latest.yml -Raw
           if (-not $manifest.Contains("codexrouter-$version-win-x64.exe")) { throw "Update manifest does not reference the installer" }
+          $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $(Split-Path $installer -Leaf)" | Out-File release/SHA256SUMS-win.txt -Encoding utf8NoBOM
+      - name: Keep verified Windows installer available
+        uses: actions/upload-artifact@v4
+        with:
+          name: codexrouter-windows-installer
+          retention-days: 3
+          if-no-files-found: error
+          path: |
+            release/*-win-x64.exe
+            release/*-win-x64.exe.blockmap
+            release/latest.yml
+            release/SHA256SUMS-win.txt
