@@ -347,8 +347,9 @@ function SetupSurface({ snapshot, onRefresh, setError }: { snapshot: Snapshot; o
       <div className={`ready-panel ${ready ? 'is-ready' : ''}`}>
         <div className="ready-icon"><Icon name={ready ? 'check' : 'setup'} /></div>
         <div>
-          <strong>{ready ? 'Ready for Codex' : 'Finish setup to expose the gateway'}</strong>
-          <p>{ready ? `Fully quit Codex if it is already running. After reopening, choose “${snapshot.gateway.displayName}” in a new local thread. Account and native model stay managed here.` : !snapshot.integration.installed ? 'Opening Codex alone does not install the integration. Use Install & start first, then fully quit and reopen Codex.' : !snapshot.integration.catalogReady ? 'The Router model is missing from the local catalog. Use Refresh gateway, then restart Codex.' : 'Start the gateway before opening Codex.'}</p>
+          <strong>{ready ? 'Local gateway ready' : 'Finish setting up the local gateway'}</strong>
+          <p>{ready ? `Fully quit Codex if it is already running. After reopening, look for “${snapshot.gateway.displayName}” in a new local thread. If it is missing, compare the Codex Desktop config with the profile installed here; a working command line alone does not confirm the Desktop picker.` : !snapshot.integration.installed ? 'Opening Codex alone does not install the integration. Use Install & start first, then fully quit and reopen Codex.' : !snapshot.integration.catalogReady ? 'The Router model is missing from the local catalog. Use Refresh gateway, then restart Codex.' : 'Start the gateway before opening Codex.'}</p>
+          {ready && snapshot.platform === 'win32' ? <p>Codex config: <code style={{ overflowWrap: 'anywhere' }}>{snapshot.integration.configPath}</code></p> : null}
         </div>
         <PrimaryButton icon="brain" disabled={!ready} onClick={() => void run(() => api!.openCodex(), setError)}>Open Codex</PrimaryButton>
       </div>
